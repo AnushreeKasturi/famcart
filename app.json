@@ -25,9 +25,18 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
-    "plugins": ["expo-router", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar"
+    ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "322c0a98-d799-40fd-9da2-6e7483ab8e91"
+      }
+    },
+    "owner": "anushreekasturi"
   }
 }
