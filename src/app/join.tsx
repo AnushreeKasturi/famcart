@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMe } from '@/context/AuthContext';
+import { useCircles } from '@/context/CircleContext';
 import { joinCircle, normalizeCode } from '@/lib/db';
 import { Button, ErrorText, Input, styles } from '@/components/ui';
 import { space } from '@/theme';
 
 export default function Join() {
   const { uid } = useMe();
+  const { selectCircle } = useCircles();
   const params = useLocalSearchParams<{ code?: string }>();
   const [code, setCode] = useState(params.code ? normalizeCode(params.code) : '');
   const [busy, setBusy] = useState(false);
@@ -18,7 +20,8 @@ export default function Join() {
     setBusy(true);
     try {
       const id = await joinCircle(uid, code);
-      router.dismissTo(`/circle/${id}`);
+      selectCircle(id);
+      router.dismissTo('/');
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -28,7 +31,7 @@ export default function Join() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: space.xl, gap: space.lg }} keyboardShouldPersistTaps="handled">
       <Text style={styles.muted}>
-        Ask someone in the circle for its 6-character invite code. They'll find it on the circle's page.
+        Ask someone in the circle for its 6-character invite code. They'll find it by tapping Invite on their home screen.
       </Text>
       <Input
         label="Invite code"

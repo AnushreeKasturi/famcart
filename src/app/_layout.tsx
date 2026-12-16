@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { CircleProvider } from '@/context/CircleContext';
 import { isFirebaseConfigured } from '@/lib/firebase';
 import { Loading, styles } from '@/components/ui';
 import { colors, space } from '@/theme';
@@ -13,7 +14,9 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {isFirebaseConfigured ? (
         <AuthProvider>
-          <RootStack />
+          <CircleProvider>
+            <RootStack />
+          </CircleProvider>
         </AuthProvider>
       ) : (
         <MissingConfig />
@@ -54,7 +57,8 @@ function RootStack() {
         <Stack.Screen name="profile" options={{ title: 'Profile' }} />
         <Stack.Screen name="new-circle" options={{ title: 'New circle', presentation: 'modal' }} />
         <Stack.Screen name="join" options={{ title: 'Join a circle', presentation: 'modal' }} />
-        <Stack.Screen name="circle/[circleId]/index" options={{ title: '' }} />
+        <Stack.Screen name="circles" options={{ title: 'Your circles', presentation: 'modal' }} />
+        <Stack.Screen name="circle/[circleId]/invite" options={{ title: 'Invite' }} />
         <Stack.Screen name="circle/[circleId]/members" options={{ title: 'Members' }} />
         <Stack.Screen name="circle/[circleId]/list/[listId]" options={{ title: '' }} />
       </Stack.Protected>

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { router } from 'expo-router';
 import { useMe } from '@/context/AuthContext';
+import { useCircles } from '@/context/CircleContext';
 import { createCircle } from '@/lib/db';
 import { Button, ErrorText, Input, styles } from '@/components/ui';
 import { space } from '@/theme';
 
 export default function NewCircle() {
   const { uid } = useMe();
+  const { selectCircle } = useCircles();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,9 @@ export default function NewCircle() {
     setBusy(true);
     try {
       const id = await createCircle(uid, name);
-      router.dismissTo(`/circle/${id}`);
+      selectCircle(id);
+      router.dismissTo('/');
+      router.push(`/circle/${id}/invite`);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

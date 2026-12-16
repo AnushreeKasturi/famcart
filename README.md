@@ -7,7 +7,8 @@ Built with Expo (React Native) and Firebase (Auth + Firestore), and runs on Andr
 ## Features
 - Email sign-up / sign-in, password reset, and login that survives app restarts
 - Profile with a name, emoji avatar and colour
-- Circles: create, join with an invite code, share the code, see members, leave
+- Circles: create one, invite people with a code, or join theirs
+- Home shows your current circle's people and lists; tap its name to switch between circles
 - The circle owner can rename it, remove members, change the invite code, or delete it
 - Multiple lists per circle (e.g. Weekly, Party, Medicines)
 - Live items: add with an optional quantity, tap to tick off, see who added or bought each item and when

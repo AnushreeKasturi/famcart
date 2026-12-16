@@ -279,7 +279,11 @@ export function useMyCircles(uid: string | null | undefined) {
           onSnapshot(
             query(collection(db, 'circles'), where('memberIds', 'array-contains', uid)),
             (s) => {
-              const circles = s.docs.map((d) => fromDoc<Circle>(d));
+              // Skip circles the server hasn't saved yet (createdAt still null): the rules
+              // would deny reading their lists, and that ends the listener for good.
+              const circles = s.docs
+                .filter((d) => d.data().createdAt != null)
+                .map((d) => fromDoc<Circle>(d));
               circles.sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0));
               onData(circles);
             },
