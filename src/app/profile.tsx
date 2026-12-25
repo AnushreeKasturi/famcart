@@ -17,7 +17,7 @@ export default function ProfileScreen() {
         initial={profile}
         submitLabel="Save"
         onSubmit={async (v) => {
-          await saveProfile(user.uid, { ...v, email: user.email });
+          await saveProfile(user.uid, v);
           router.back();
         }}
       />

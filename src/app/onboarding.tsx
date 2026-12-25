@@ -17,7 +17,7 @@ export default function Onboarding() {
       <ProfileForm
         submitLabel="Continue"
         initial={{ name: user.email?.split('@')[0] ?? '' }}
-        onSubmit={(v) => saveProfile(user.uid, { ...v, email: user.email })}
+        onSubmit={(v) => saveProfile(user.uid, v)}
       />
       <Button title="Sign out" variant="ghost" onPress={() => signOut(auth)} />
     </ScrollView>

@@ -5,7 +5,6 @@ export type Profile = {
   name: string;
   emoji: string;
   color: string;
-  email: string | null;
 };
 
 export type Circle = {

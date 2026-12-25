@@ -4,7 +4,6 @@ import {
   arrayUnion,
   collection,
   doc,
-  documentId,
   getDoc,
   getDocs,
   onSnapshot,
@@ -14,6 +13,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
   where,
   writeBatch,
   type DocumentData,
@@ -70,11 +70,13 @@ export function normalizeCode(code: string) {
 
 // ---------- profile ----------
 
-export async function saveProfile(
-  uid: string,
-  data: { name: string; emoji: string; color: string; email: string | null },
-) {
+export async function saveProfile(uid: string, data: { name: string; emoji: string; color: string }) {
   await setDoc(userRef(uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+/** Older versions copied your email into your profile, where others could read it. */
+export async function removeEmailFromProfile(uid: string) {
+  await updateDoc(userRef(uid), { email: deleteField() });
 }
 
 // ---------- circles ----------
@@ -110,7 +112,8 @@ export async function joinCircle(uid: string, rawCode: string) {
   } catch {
     // permission-denied means we're not a member yet, which is the normal case.
   }
-  await updateDoc(circleRef(circleId), { memberIds: arrayUnion(uid) });
+  // joinCode proves to the security rules that we know the circle's current code.
+  await updateDoc(circleRef(circleId), { memberIds: arrayUnion(uid), joinCode: code });
   return circleId;
 }
 
@@ -122,8 +125,14 @@ export async function leaveCircle(circleId: string, uid: string) {
   await updateDoc(circleRef(circleId), { memberIds: arrayRemove(uid) });
 }
 
-export async function removeMember(circleId: string, memberUid: string) {
-  await updateDoc(circleRef(circleId), { memberIds: arrayRemove(memberUid) });
+/** Removes someone and changes the invite code, so they can't rejoin with the old one. */
+export async function removeMember(circle: Circle, memberUid: string, uid: string) {
+  const code = await freshInviteCode();
+  const batch = writeBatch(db);
+  batch.delete(inviteRef(circle.inviteCode));
+  batch.set(inviteRef(code), { circleId: circle.id, createdBy: uid });
+  batch.update(circleRef(circle.id), { memberIds: arrayRemove(memberUid), inviteCode: code });
+  await batch.commit();
 }
 
 export async function regenerateInviteCode(circle: Circle, uid: string) {
@@ -263,7 +272,7 @@ export function useProfileDoc(uid: string | null | undefined) {
       ? (onData, onError) =>
           onSnapshot(
             userRef(uid),
-            (s) => onData(s.exists() ? ({ uid: s.id, ...s.data() } as Profile) : null),
+            (s) => onData(s.exists() ? ({ ...s.data(), uid: s.id } as Profile) : null),
             onError,
           )
       : null,
@@ -357,19 +366,16 @@ export function useProfiles(uids: string[]) {
     [key],
     uids.length
       ? (onData, onError) => {
-          // Firestore 'in' queries take at most 30 values.
-          const chunks: string[][] = [];
-          const sorted = key.split(',');
-          for (let i = 0; i < sorted.length; i += 30) chunks.push(sorted.slice(i, i + 30));
-          const parts: Record<string, Profile>[] = chunks.map(() => ({}));
-          const unsubs = chunks.map((ids, idx) =>
+          // One listener per person: the rules don't allow searching profiles, and circles
+          // are small.
+          const found: Record<string, Profile> = {};
+          const unsubs = key.split(',').map((id) =>
             onSnapshot(
-              query(collection(db, 'users'), where(documentId(), 'in', ids)),
+              userRef(id),
               (s) => {
-                const map: Record<string, Profile> = {};
-                s.docs.forEach((d) => (map[d.id] = { uid: d.id, ...d.data() } as Profile));
-                parts[idx] = map;
-                onData(Object.assign({}, ...parts));
+                if (s.exists()) found[id] = { ...s.data(), uid: id } as Profile;
+                else delete found[id];
+                onData({ ...found });
               },
               onError,
             ),

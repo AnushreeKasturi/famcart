@@ -73,8 +73,8 @@ export default function Members() {
                   variant="danger"
                   loading={busy === id}
                   onPress={async () => {
-                    if (await confirm('Remove member?', `${p?.name ?? 'They'} will lose access to this circle's lists.`, 'Remove', true)) {
-                      run(id, () => removeMember(c.id, id));
+                    if (await confirm('Remove member?', `${p?.name ?? 'They'} will lose access to this circle's lists. The invite code will change, so share the new one with anyone still waiting to join.`, 'Remove', true)) {
+                      run(id, () => removeMember(c, id, uid));
                     }
                   }}
                 />

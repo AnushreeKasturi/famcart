@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useProfileDoc } from '@/lib/db';
+import { removeEmailFromProfile, useProfileDoc } from '@/lib/db';
 import type { Profile } from '@/lib/types';
 
 type AuthState = {
@@ -27,6 +27,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const profile = useProfileDoc(user?.uid);
+
+  // Clean up the email that older versions stored in the shared profile.
+  const hasStoredEmail = profile.data != null && 'email' in profile.data;
+  useEffect(() => {
+    if (user && hasStoredEmail) removeEmailFromProfile(user.uid).catch(() => {});
+  }, [user, hasStoredEmail]);
 
   return (
     <AuthContext.Provider
